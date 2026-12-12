@@ -212,6 +212,12 @@ export function computeFourFifthsImpact(
     selectionRateBps: Math.round((s.selectedCount / s.assessedCount) * 10_000),
   }));
   const maxRate = Math.max(...rawRates.map((r) => r.rate));
+  const maxGroup = rawRates.reduce((a, b) =>
+    BigInt(b.selectedCount) * BigInt(a.assessedCount) >
+    BigInt(a.selectedCount) * BigInt(b.assessedCount)
+      ? b
+      : a,
+  );
   if (maxRate <= 0) {
     return {
       minImpactRatioBps: 10_000,
@@ -229,7 +235,12 @@ export function computeFourFifthsImpact(
     assessedCount: r.assessedCount,
     selectedCount: r.selectedCount,
     selectionRateBps: r.selectionRateBps,
-    impactRatioBps: Math.max(0, Math.min(10_000, Math.round((r.rate / maxRate) * 10_000))),
+    // Floor the exact ratio (BigInt) so a true 79.99…% never rounds up to the
+    // four-fifths threshold.
+    impactRatioBps: Number(
+      (BigInt(r.selectedCount) * BigInt(maxGroup.assessedCount) * 10_000n) /
+        (BigInt(r.assessedCount) * BigInt(maxGroup.selectedCount)),
+    ),
   }));
   const minImpactRatioBps = Math.min(...groupRates.map((g) => g.impactRatioBps));
   return { minImpactRatioBps, groupRates };
