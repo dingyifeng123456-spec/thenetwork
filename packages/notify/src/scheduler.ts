@@ -265,11 +265,16 @@ export class Notifier {
             };
             if ("commit" in sink) return sink.commit(final, record, this.cfg.weeklyCap);
             if (!await this.store.recordDelivery(record, this.cfg.weeklyCap)) return false;
+            try {
             await sink.enqueue({
               idempotencyKey: final.deliveryId, channel: final.channel, to: final.to, text: final.text,
               kind: final.countsTowardCap ? "proactive" : "transactional",
               timeZone: final.timeZone, briefId: final.deliveryId,
-          });
+            });
+          } catch (error) {
+            await this.store.rollbackDelivery(final.deliveryId);
+            throw error;
+          }
           return true;
         },
         });
