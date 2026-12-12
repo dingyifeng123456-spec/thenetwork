@@ -597,7 +597,10 @@ export class MarketingAutopilotDaemon {
       } catch (err) {
         errors.push(`daily_reset: ${err instanceof Error ? err.message : String(err)}`);
       }
-    } else if (this.lastResetUtcDay === null) {
+    } else if (this.runtimeStateHydrated && this.lastResetUtcDay === null) {
+      // Hydration is known to have succeeded and found no persisted day: initialise. When
+      // hydration failed, lastResetUtcDay is still unknown, so leave it for the next tick
+      // instead of overwriting a persisted earlier day and skipping its daily reset.
       this.lastResetUtcDay = utcDay;
       await this.persistRuntimeState(STATE_KEY_LAST_RESET_DAY, { utcDay }, errors);
     }
