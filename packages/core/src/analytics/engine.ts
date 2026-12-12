@@ -321,14 +321,15 @@ function sanitizeCsvCell(raw: unknown): string {
 }
 
 export function exportScrubbedCsv(result: SliceResult): string {
+  const suppressedBound = "<" + effectiveKFloor(result.kFloor);
   const headers = ["bucket", ...result.groupBy, "value", "sample_count", "suppressed"];
   const lines = [headers.join(",")];
   for (const row of result.rows) {
     const cells = [
       row.bucket,
       ...result.groupBy.map(dim => row.dimensions[dim] ?? "unknown"),
-      row.suppressed ? "<5" : row.value,
-      row.suppressed ? "<5" : row.sampleCount,
+      row.suppressed ? suppressedBound : row.value,
+      row.suppressed ? suppressedBound : row.sampleCount,
       row.suppressed ? "true" : "false",
     ];
     lines.push(cells.map(sanitizeCsvCell).join(","));
