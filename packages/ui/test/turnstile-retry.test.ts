@@ -56,4 +56,28 @@ describe(`turnstile script retry (${STORY})`, () => {
     await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1));
     expect(onFailed).toHaveBeenCalledTimes(1);
   });
+
+  it("a render that throws reports failure through onFailed", async () => {
+    const fakeDocument = {
+      querySelector: () => null,
+      defaultView: { location: { hostname: "example.test" } },
+      createElement: () => ({ src: "", async: false, onload: null, onerror: null, remove: vi.fn() }),
+      head: { append: () => undefined },
+    };
+    const fakeWindow = {
+      turnstile: {
+        render: () => {
+          throw new Error("invalid sitekey");
+        },
+        remove: vi.fn(),
+      },
+    };
+    vi.stubGlobal("document", fakeDocument);
+    vi.stubGlobal("window", fakeWindow);
+    const element = { ownerDocument: fakeDocument } as unknown as HTMLElement;
+    const onFailed = vi.fn();
+    mountTurnstile(element, "site-key", { onPassed: vi.fn(), onFailed, onExpired: vi.fn() });
+    await vi.waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1));
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
 });
