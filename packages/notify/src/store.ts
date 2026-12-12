@@ -51,6 +51,8 @@ export interface NotifyStore {
   markSeen(personId: string, surface: Surface, now: number, ids?: string[]): Promise<string[]>;
 
   recordDelivery(d: DeliveryRecord, weeklyCap: number): Promise<boolean>;
+  /** Undo a recorded delivery whose enqueue failed: drop it and un-notify its items. */
+  rollbackDelivery(deliveryId: string): Promise<boolean>;
   addDelivered(input: InboxItemInput, d: Omit<DeliveryRecord, "itemIds" | "personId" | "outcome" | "outcomeAt" | "assistantLink">): Promise<{ item: InboxItem; created: boolean }>;
   getDelivery(deliveryId: string): Promise<DeliveryRecord | undefined>;
   /** Send times of cap-counting deliveries to a person at or after `since`. */
@@ -151,6 +153,17 @@ export class MemoryNotifyStore implements NotifyStore {
     const r = await this.addItem(input, d.sentAt);
     if (r.item.notifiedAt === undefined && !this.deliveries.has(d.deliveryId)) this.insertDelivery({ ...d, personId: input.personId, itemIds: [r.item.id] });
     return r;
+  }
+
+  async rollbackDelivery(deliveryId: string) {
+    const d = this.deliveries.get(deliveryId);
+    if (!d || d.outcome !== undefined) return false;
+    this.deliveries.delete(deliveryId);
+    for (const id of d.itemIds) {
+      const i = this.items.get(id);
+      if (i && i.deliveryId === deliveryId) { i.notifiedAt = undefined; i.deliveryId = undefined; }
+    }
+    return true;
   }
 
   async getDelivery(id: string) {
