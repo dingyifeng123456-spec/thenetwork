@@ -151,7 +151,10 @@ export function toAllocatorBanditArm(
     "city" | "appId" | "monthlyBudgetCents" | "spentCents" | "reservedCents"
   >,
 ): BanditArm {
-  const allocatedShareBps = Math.max(0, Math.min(10_000, Math.round(arm.weight * 10_000)));
+  const allocatedShareBps =
+    arm.status === "paused" || arm.status === "killed"
+      ? 0
+      : Math.max(0, Math.min(10_000, Math.round(arm.weight * 10_000)));
   const remaining = Math.max(
     0,
     campaign.monthlyBudgetCents - campaign.spentCents - campaign.reservedCents,
