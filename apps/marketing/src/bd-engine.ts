@@ -1339,12 +1339,17 @@ export async function prepareBdKitShipment(
     campaignId: input.deal.campaignId,
     city: input.deal.city,
   });
-  const sequenceNumber = input.sequenceNumber ?? existingBatches.length + 1;
-  const qrPlan = engine.buildQrBatchPlan({
-    deal: input.deal,
-    prefix: input.prefix ?? "COAST",
-    sequenceNumber,
-  });
+  // Resolve the batch code before any Dub dispatch: a code already owned by another
+    // deal advances to the next sequence instead of being taken over.
+    let sequenceNumber = Math.max(1, Math.floor(input.sequenceNumber ?? existingBatches.length + 1));
+    if (!Number.isFinite(sequenceNumber)) sequenceNumber = existingBatches.length + 1;
+    let qrPlan = engine.buildQrBatchPlan({ deal: input.deal, prefix: input.prefix ?? "COAST", sequenceNumber });
+    let existingBatch = await input.store.getQrBatchByCode(qrPlan.batchCode);
+    while (existingBatch && !(existingBatch.assignedToType === "bd_deal" && existingBatch.assignedToId === input.deal.id)) {
+      sequenceNumber += 1;
+      qrPlan = engine.buildQrBatchPlan({ deal: input.deal, prefix: input.prefix ?? "COAST", sequenceNumber });
+      existingBatch = await input.store.getQrBatchByCode(qrPlan.batchCode);
+    }
 
   let dubLinkId: string | null = null;
   let dubDispatch: { ok: boolean; data?: Record<string, unknown>; error?: string } | undefined;
@@ -1420,11 +1425,10 @@ export async function prepareBdKitShipment(
     }
   }
 
-  const existingBatch = await input.store.getQrBatchByCode(qrPlan.batchCode);
   const qrBatch = existingBatch
     ? await input.store.updateQrBatch(existingBatch.id, {
         destinationUrl: qrPlan.destinationUrl,
-        dubLinkId,
+        dubLinkId: dubLinkId ?? existingBatch.dubLinkId,
         assignedToType: "bd_deal",
         assignedToId: input.deal.id,
       })
