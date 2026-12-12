@@ -527,7 +527,7 @@ describe("Wave 2 Track 1 — GTM & Marketing Engine Growth Upgrades", () => {
   const dealInput = { city: "nyc", desireLane: "soulmate_dating", venueName: "Balthazar SoHo", vertical: "slop", stage: "contracted", offeredCents: 10_000 } as const;
   const firstDeal = await store.createBdDeal({ campaignId: seeded.campaign.id, ...dealInput });
   const first = await prepareBdKitShipment({ deal: firstDeal, store, clock, dryRun: true });
-  const secondCampaign = await store.createCampaign({ slug: "nyc-second", name: "NYC second", city: "nyc", appId: "all", riskZone: "green", riskDial: "balanced", monthlyBudgetCents: 500_000, dailyCapCents: 50_000, maxTaskCents: 5_000, billingArmed: false, slopCashEnabled: false, status: "active" });
+  const secondCampaign = await store.createCampaign({ slug: "nyc-second", name: "NYC second", city: "nyc", appId: "all", riskZone: "zone_1_green", riskDial: "conservative", monthlyBudgetCents: 500_000, dailyCapCents: 50_000, maxTaskCents: 5_000, billingArmed: false, slopCashEnabled: false, status: "active" });
   const secondDeal = await store.createBdDeal({ campaignId: secondCampaign.id, ...dealInput });
   const second = await prepareBdKitShipment({ deal: secondDeal, store, clock, dryRun: true });
   expect(first.qrBatch.batchCode).toMatch(/-001$/);
