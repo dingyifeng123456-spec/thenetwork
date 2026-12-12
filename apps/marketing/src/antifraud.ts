@@ -529,11 +529,15 @@ export function detectSybilCluster(
       .filter((c): c is SybilClaimNode => c !== undefined);
     const uniquePersons = Array.from(new Set(compClaims.map((c) => c.personKey))).sort();
     const uniqueClaimIds = compClaims.map((c) => c.id).sort();
-    const paidCount = compClaims.filter((c) => c.paidReferred).length;
-    const paidShare = compClaims.length > 0 ? paidCount / compClaims.length : 0;
-    const organicAnchorCount = compClaims.filter((c) => isVerifiedOrganicAnchor(c)).length;
+    // Shares are over distinct persons, not claims: one person filing many claims must
+    // neither inflate nor dilute the ring's paid/organic composition.
+    const paidCount = new Set(compClaims.filter((c) => c.paidReferred).map((c) => c.personKey)).size;
+    const paidShare = uniquePersons.length > 0 ? paidCount / uniquePersons.length : 0;
+    const organicAnchorCount = new Set(
+      compClaims.filter((c) => isVerifiedOrganicAnchor(c)).map((c) => c.personKey),
+    ).size;
     const organicConductance =
-      compClaims.length > 0 ? organicAnchorCount / compClaims.length : 0;
+      uniquePersons.length > 0 ? organicAnchorCount / uniquePersons.length : 0;
 
     const mediaCounts = new Map<string, number>();
     for (const c of compClaims) {
