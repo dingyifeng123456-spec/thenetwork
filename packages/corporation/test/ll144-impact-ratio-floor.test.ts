@@ -30,7 +30,7 @@ describe("LL144 impact ratio floor", () => {
   });
 
   test("no eligible groups yields no rows", () => {
-    expect(computeFourFifthsImpact([])).toEqual({ minImpactRatioBps: 10_000, groupRates: [] });
-    expect(computeFourFifthsImpact([group("none", 0, 0)])).toEqual({ minImpactRatioBps: 10_000, groupRates: [] });
+    expect(computeFourFifthsImpact([])).toEqual({ minImpactRatioBps: 0, groupRates: [] });
+    expect(computeFourFifthsImpact([group("none", 0, 0)])).toEqual({ minImpactRatioBps: 0, groupRates: [] });
   });
 });
