@@ -291,6 +291,10 @@ export class BufferedTrajectoryWriter {
     this.activeFlush = run;
     try {
       return await run;
+    } catch (error) {
+      this.pending = [...batch, ...this.pending];
+      this.pendingBytes += batch.reduce((sum, span) => sum + 256 + (span.payload ? JSON.stringify(span.payload).length : 0), 0);
+      throw error;
     } finally {
       this.activeFlush = null;
     }
