@@ -11,7 +11,7 @@ function ring(specs: Spec[]): SybilClaimNode[] {
     for (let i = 0; i < spec.count; i++) {
       seq += 1;
       nodes.push({
-        claimId: `claim-${seq}`,
+        id: `claim-${seq}`,
         personKey: spec.person,
         matchedPersonKeys: persons.filter((p) => p !== spec.person),
         subnetPrefix: `10.${seq}.0`,
