@@ -520,7 +520,24 @@ describe("Wave 2 Track 1 — GTM & Marketing Engine Growth Upgrades", () => {
     expect(shipped.deal.id).toBe(deal.id);
   });
 
-  test("6. crowdsourcing closes W-9 bypass, parses shift hours without parens, preserves dispatch errors, and adds Reverse-Classifieds, self-dogfooding & ambassador packets", async () => {
+  test("5d. a second campaign at the same venue gets the next QR batch code instead of taking over the first deal's batch", async () => {
+  const clock = new SimClock(START_MS);
+  const store = new MemoryMarketingStore({ clock });
+  const seeded = await seedCityLaunch(store, "nyc");
+  const dealInput = { city: "nyc", desireLane: "soulmate_dating", venueName: "Balthazar SoHo", vertical: "slop", stage: "contracted", offeredCents: 10_000 } as const;
+  const firstDeal = await store.createBdDeal({ campaignId: seeded.campaign.id, ...dealInput });
+  const first = await prepareBdKitShipment({ deal: firstDeal, store, clock, dryRun: true });
+  const secondCampaign = await store.createCampaign({ slug: "nyc-second", name: "NYC second", city: "nyc", appId: "all", riskZone: "green", riskDial: "balanced", monthlyBudgetCents: 500_000, dailyCapCents: 50_000, maxTaskCents: 5_000, billingArmed: false, slopCashEnabled: false, status: "active" });
+  const secondDeal = await store.createBdDeal({ campaignId: secondCampaign.id, ...dealInput });
+  const second = await prepareBdKitShipment({ deal: secondDeal, store, clock, dryRun: true });
+  expect(first.qrBatch.batchCode).toMatch(/-001$/);
+  expect(second.qrBatch.batchCode).toMatch(/-002$/);
+  const firstBatch = await store.getQrBatchByCode(first.qrBatch.batchCode);
+  expect(firstBatch?.assignedToId).toBe(firstDeal.id);
+expect(firstBatch?.campaignId).toBe(seeded.campaign.id);
+});
+
+test("6. crowdsourcing closes W-9 bypass, parses shift hours without parens, preserves dispatch errors, and adds Reverse-Classifieds, self-dogfooding & ambassador packets", async () => {
     expect(parseShiftEstimatedHours("1:00 PM - 5:00 PM")).toBe(4);
     expect(parseShiftEstimatedHours("13:00 - 16:30")).toBe(3.5);
     expect(parseShiftEstimatedHours("Sat 2:00 PM - 6:00 PM (4 hours)")).toBe(4);
